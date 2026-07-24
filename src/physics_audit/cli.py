@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 from glob import glob
 from pathlib import Path
@@ -59,6 +60,12 @@ def run(dataset: Path, preset: str, config_path: Path | None, output: Path, fail
 @click.option("--warn-relative-error", type=float, default=0.1, show_default=True)
 @click.option("--fail-relative-error", type=float, default=0.25, show_default=True)
 @click.option(
+    "--mode",
+    type=click.Choice(["aligned", "statistical"]),
+    default="aligned",
+    show_default=True,
+)
+@click.option(
     "--fail-on", type=click.Choice(["warn", "fail", "error"]), default="fail", show_default=True
 )
 def compare(
@@ -69,6 +76,7 @@ def compare(
     output: Path,
     warn_relative_error: float,
     fail_relative_error: float,
+    mode: str,
     fail_on: str,
 ) -> None:
     """Compare CANDIDATE against REFERENCE."""
@@ -78,6 +86,7 @@ def compare(
         candidate,
         reference,
         config,
+        mode=mode,
         warn_relative_error=warn_relative_error,
         fail_relative_error=fail_relative_error,
     )
@@ -116,6 +125,7 @@ def batch(pattern: str, preset: str, config_path: Path | None, output: Path, fai
     table = _batch_table(reports)
     (output / "summary.md").write_text(table)
     (output / "summary.json").write_text(json.dumps(_batch_json(reports), indent=2, sort_keys=True))
+    _write_batch_csv(reports, output / "summary.csv")
     click.echo(table)
     worst = max(
         (report.status for report in reports),
@@ -159,6 +169,34 @@ def _batch_json(reports: list[Any]) -> dict[str, Any]:
             for status in ("pass", "warn", "fail", "skip", "error")
         },
     }
+
+
+def _write_batch_csv(reports: list[Any], path: Path) -> None:
+    with path.open("w", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["run_name", "source", "preset", "status", "failed", "warned", "notes"],
+        )
+        writer.writeheader()
+        for report in reports:
+            failed = [check.check_id for check in report.checks if check.status == "fail"]
+            warned = [check.check_id for check in report.checks if check.status == "warn"]
+            notes = [
+                check.summary
+                for check in report.checks
+                if check.status in {"warn", "fail", "error"}
+            ]
+            writer.writerow(
+                {
+                    "run_name": report.run_name,
+                    "source": report.source,
+                    "preset": report.preset,
+                    "status": report.status,
+                    "failed": ";".join(failed),
+                    "warned": ";".join(warned),
+                    "notes": " | ".join(notes),
+                }
+            )
 
 
 if __name__ == "__main__":

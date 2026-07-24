@@ -4,6 +4,7 @@ adapter:
 fields:
   velocity: u
   pressure: p
+  q: q
 metadata:
   domain_length: 6.283185307179586
   spatial_dimensions: 3
@@ -28,11 +29,18 @@ checks:
   incompressibility:
     rms_warn: 1.0e-8
     rms_fail: 1.0e-6
+  moments:
+    fields: [velocity, R]
+    bins: 64
   trace_free:
     field: R
     warn_tolerance: 1.0e-10
     fail_tolerance: 1.0e-7
   tensor_symmetry:
     field: R
+    warn_tolerance: 1.0e-10
+    fail_tolerance: 1.0e-7
+  representation_consistency:
+    field: q
     warn_tolerance: 1.0e-10
     fail_tolerance: 1.0e-7

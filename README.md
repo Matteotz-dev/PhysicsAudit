@@ -21,11 +21,13 @@ The current implementation reports:
 - magnitude blow-up;
 - unexpected collapse or die-down;
 - transparent stationarity checks for forced-run presets;
+- finite-sample moments and histogram summaries for configured fields;
 - metadata/provenance warnings;
 - reduced and explicit 2D/3D tensor trace and symmetry checks for `R`;
-- aligned scalar-history reference comparisons;
+- structural `q` representation checks for reduced trace-free tensor storage;
+- aligned and statistical scalar-history reference comparisons;
 - batch auditing for sweep directories;
-- NetCDF/Xarray and labelled NumPy `.npz` inputs;
+- NetCDF/Xarray, optional Zarr, and labelled NumPy `.npz` inputs;
 - structured JSON output.
 
 The package is laid out as a GitHub-ready Python project using `src/`,
@@ -48,11 +50,22 @@ Reference comparison is available as:
 physics-audit compare candidate.nc reference.nc --preset lab-2d-decaying
 ```
 
+For chaotic trajectories that should match statistically rather than
+pointwise:
+
+```bash
+physics-audit compare candidate.nc reference.nc \
+    --preset lab-2d-forced \
+    --mode statistical
+```
+
 Batch screening is available as:
 
 ```bash
 physics-audit batch "runs/**/*.nc" --preset lab-2d-forced --output batch_report/
 ```
+
+Batch reports include `summary.md`, `summary.json`, and `summary.csv`.
 
 ## Reports
 
@@ -96,6 +109,17 @@ adapter:
 fields:
   vorticity: w
 ```
+
+## Zarr Stores
+
+Zarr loading is optional:
+
+```bash
+pip install "physics-audit[zarr]"
+physics-audit run trajectory.zarr --config audit.yaml
+```
+
+Use `adapter.type: zarr` in the YAML config.
 
 ## Lab Data Contract
 

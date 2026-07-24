@@ -31,6 +31,7 @@ def test_audit_distinguishes_good_blowup_collapse_and_nan(tmp_path: Path):
     assert "energy" in good_report.metrics
     assert "enstrophy" in good_report.metrics
     assert "spectrum_power" in good_report.metrics
+    assert "vorticity_histogram_density" in good_report.metrics
 
 
 def test_3d_velocity_preset_computes_energy_and_incompressibility(tmp_path: Path):
@@ -71,6 +72,31 @@ def test_compare_and_batch_commands_write_reports(tmp_path: Path):
     assert result.exit_code == 0
     assert (tmp_path / "batch_report" / "summary.md").exists()
     assert (tmp_path / "batch_report" / "summary.json").exists()
+    assert (tmp_path / "batch_report" / "summary.csv").exists()
+
+
+def test_statistical_compare_mode_uses_distribution_statistics(tmp_path: Path):
+    candidate = tmp_path / "candidate.nc"
+    reference = tmp_path / "reference.nc"
+    _write_vorticity_fixture(candidate, amplitudes=[0.9, 1.0, 1.1])
+    _write_vorticity_fixture(reference, amplitudes=[1.1, 0.9, 1.0])
+
+    runner = CliRunner()
+    result = runner.invoke(
+        main,
+        [
+            "compare",
+            str(candidate),
+            str(reference),
+            "--mode",
+            "statistical",
+            "--output",
+            str(tmp_path / "comparison_report"),
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert "statistical relative error" in result.output
 
 
 def test_run_command_writes_json_markdown_html_metrics_and_figures(tmp_path: Path):

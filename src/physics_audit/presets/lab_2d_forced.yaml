@@ -29,6 +29,9 @@ checks:
     upper_k_fraction: 0.15
     warn_ratio: 3.0
     fail_ratio: 8.0
+  moments:
+    fields: [vorticity, R]
+    bins: 64
   trace_free:
     field: R
     warn_tolerance: 1.0e-10

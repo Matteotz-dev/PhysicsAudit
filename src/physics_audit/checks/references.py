@@ -49,3 +49,59 @@ def scalar_history_comparison(
         },
         evidence={"metric": metric_name},
     )
+
+
+def scalar_statistical_comparison(
+    metric_name: str,
+    candidate: np.ndarray,
+    reference: np.ndarray,
+    warn_relative_error: float,
+    fail_relative_error: float,
+) -> CheckResult:
+    """Compare scalar histories by distribution-level mean and variance statistics."""
+
+    cand = np.asarray(candidate, dtype=float)
+    ref = np.asarray(reference, dtype=float)
+    cand = cand[np.isfinite(cand)]
+    ref = ref[np.isfinite(ref)]
+    if cand.size == 0 or ref.size == 0:
+        return result(
+            "reference.scalar_statistics",
+            "Statistical reference comparison",
+            "skip",
+            f"{metric_name} is unavailable in candidate or reference",
+        )
+
+    ref_mean = float(np.mean(ref))
+    cand_mean = float(np.mean(cand))
+    ref_std = float(np.std(ref))
+    cand_std = float(np.std(cand))
+    mean_error = abs(cand_mean - ref_mean) / max(abs(ref_mean), np.finfo(float).eps)
+    std_error = abs(cand_std - ref_std) / max(abs(ref_std), np.finfo(float).eps)
+    max_error = float(max(mean_error, std_error))
+
+    status = "pass"
+    summary = f"{metric_name} statistical relative error is {max_error:.3g}"
+    if max_error >= fail_relative_error:
+        status = "fail"
+    elif max_error >= warn_relative_error:
+        status = "warn"
+    return result(
+        "reference.scalar_statistics",
+        "Statistical reference comparison",
+        status,  # type: ignore[arg-type]
+        summary,
+        metrics={
+            "relative_mean_error": float(mean_error),
+            "relative_std_error": float(std_error),
+            "candidate_mean": cand_mean,
+            "reference_mean": ref_mean,
+            "candidate_std": cand_std,
+            "reference_std": ref_std,
+        },
+        threshold={
+            "warn_relative_error": warn_relative_error,
+            "fail_relative_error": fail_relative_error,
+        },
+        evidence={"metric": metric_name},
+    )

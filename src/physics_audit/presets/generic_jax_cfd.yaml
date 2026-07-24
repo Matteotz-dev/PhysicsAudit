@@ -19,3 +19,6 @@ checks:
   collapse:
     final_relative_warn: 0.05
     final_relative_fail: 0.005
+  moments:
+    fields: [vorticity, velocity, pressure]
+    bins: 64

@@ -15,7 +15,8 @@ the initial PhysicsAudit implementation.
 
 The first adapter accepts NetCDF datasets readable by Xarray, with a SciPy
 NetCDF3 fallback for small fixtures. A secondary NumPy adapter accepts labelled
-`.npz` archives for synthetic fixtures and non-NetCDF exports.
+`.npz` archives for synthetic fixtures and non-NetCDF exports. A Zarr adapter is
+available when the optional `zarr` dependency is installed.
 
 Observed 2D fields:
 
@@ -23,6 +24,9 @@ Observed 2D fields:
 - `w(t, x, y)`: real-space scalar vorticity trajectory.
 - `vorticity(time, x, y)` or equivalent: standalone trajectory variant.
 - `R(t, x, y, a)`: optional reduced tensor state from LCR/NGMR-style runs.
+- `q(..., a)`: optional latent tensor representation. Current checks cover
+  structural reconstruction for known reduced symmetric trace-free conventions;
+  exact model-specific `q -> R` maps still need to be calibrated against lab code.
 
 Observed 3D fields:
 
@@ -33,6 +37,8 @@ The current implementation audits 2D vorticity trajectories and 2D/3D velocity
 trajectories. The 3D path currently covers integrity, kinetic energy,
 spectral incompressibility, isotropic kinetic-energy spectra, high-wavenumber
 pile-up, blow-up/collapse, and explicit or reduced tensor trace/symmetry hooks.
+Configured presets also compute finite-sample moments and histogram summaries
+for fields such as vorticity, velocity, and `R` when present.
 
 ## Coordinates and Dimensions
 

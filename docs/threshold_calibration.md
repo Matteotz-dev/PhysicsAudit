@@ -8,6 +8,12 @@ They are intended to distinguish synthetic fixtures and obvious failure modes:
 - collapse of enstrophy toward zero.
 - tensor trace or symmetry violations;
 - excessive high-wavenumber power concentration.
+- large scalar-history discrepancies in aligned or statistical reference
+  comparison modes.
+
+Field moments and histograms are currently descriptive diagnostics only. They
+are intentionally not assigned universal pass/fail thresholds until labelled lab
+runs establish useful distributional bounds.
 
 ## Real-Data Smoke Result
 

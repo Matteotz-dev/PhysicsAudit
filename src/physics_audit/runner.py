@@ -107,6 +107,16 @@ def run_audit(dataset: Path, config: AuditConfig) -> AuditReport:
             )
         )
 
+    if "moments" in config.checks:
+        moments_cfg = config.checks["moments"]
+        moments_results, moment_histories = statistics.field_moments(
+            traj,
+            field_names=[str(name) for name in moments_cfg.get("fields", [])],
+            bins=int(moments_cfg.get("bins", 64)),
+        )
+        results.extend(moments_results)
+        histories.update(moment_histories)
+
     if "trace_free" in config.checks:
         trace_cfg = config.checks["trace_free"]
         results.append(
@@ -126,6 +136,17 @@ def run_audit(dataset: Path, config: AuditConfig) -> AuditReport:
                 field_name=str(tensor_cfg.get("field", "R")),
                 warn_tolerance=float(tensor_cfg.get("warn_tolerance", 1.0e-10)),
                 fail_tolerance=float(tensor_cfg.get("fail_tolerance", 1.0e-7)),
+            )
+        )
+
+    if "representation_consistency" in config.checks:
+        rep_cfg = config.checks["representation_consistency"]
+        results.append(
+            tensors.representation_consistency(
+                traj,
+                field_name=str(rep_cfg.get("field", "q")),
+                warn_tolerance=float(rep_cfg.get("warn_tolerance", 1.0e-10)),
+                fail_tolerance=float(rep_cfg.get("fail_tolerance", 1.0e-7)),
             )
         )
 
@@ -160,25 +181,39 @@ def compare_audits(
     candidate: Path,
     reference: Path,
     config: AuditConfig,
+    mode: str = "aligned",
     warn_relative_error: float = 0.1,
     fail_relative_error: float = 0.25,
 ) -> AuditReport:
-    """Compare candidate and reference runs using available scalar histories."""
+    """Compare candidate and reference runs using available scalar metrics."""
 
     candidate_report = run_audit(candidate, config)
     reference_report = run_audit(reference, config)
     results: list[CheckResult] = []
     for metric_name in ("energy", "enstrophy", "spectrum_power"):
         if metric_name in candidate_report.metrics or metric_name in reference_report.metrics:
-            results.append(
-                references.scalar_history_comparison(
-                    metric_name,
-                    candidate_report.metrics.get(metric_name, []),
-                    reference_report.metrics.get(metric_name, []),
-                    warn_relative_error=warn_relative_error,
-                    fail_relative_error=fail_relative_error,
+            if mode == "statistical":
+                results.append(
+                    references.scalar_statistical_comparison(
+                        metric_name,
+                        candidate_report.metrics.get(metric_name, []),
+                        reference_report.metrics.get(metric_name, []),
+                        warn_relative_error=warn_relative_error,
+                        fail_relative_error=fail_relative_error,
+                    )
                 )
-            )
+            elif mode == "aligned":
+                results.append(
+                    references.scalar_history_comparison(
+                        metric_name,
+                        candidate_report.metrics.get(metric_name, []),
+                        reference_report.metrics.get(metric_name, []),
+                        warn_relative_error=warn_relative_error,
+                        fail_relative_error=fail_relative_error,
+                    )
+                )
+            else:
+                raise ValueError(f"Unknown comparison mode: {mode}")
     if not results:
         results.append(
             CheckResult(
@@ -202,7 +237,7 @@ def compare_audits(
             "candidate": candidate_report.provenance,
             "reference": reference_report.provenance,
             "comparison": {
-                "mode": "aligned_scalar_histories",
+                "mode": mode,
                 "warn_relative_error": warn_relative_error,
                 "fail_relative_error": fail_relative_error,
             },

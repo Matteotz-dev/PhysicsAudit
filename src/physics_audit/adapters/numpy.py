@@ -46,7 +46,9 @@ class NumpyAdapter:
                 name=canonical,
                 data=data,
                 dimensions=dimensions,
-                coordinates={dim: _coordinate_for(dim, arrays, time, grid) for dim in dimensions},
+                coordinates={
+                    dim: _coordinate_for(dim, arrays, time, grid, data) for dim in dimensions
+                },
                 component_labels=_component_labels(dimensions, arrays),
                 attributes={"source_name": resolved_name},
             )
@@ -141,6 +143,7 @@ def _resolve_array_name(configured: str, canonical: str, available: set[str]) ->
         "velocity": ("u", "velocity"),
         "pressure": ("p", "pressure"),
         "R": ("R", "auxiliary_tensor"),
+        "q": ("q", "latent_tensor"),
     }
     for candidate in (configured, canonical, *aliases.get(canonical, ())):
         if candidate in available:
@@ -175,13 +178,17 @@ def _has_component_axis(canonical: str, data: np.ndarray, ndim: int) -> bool:
     last = int(data.shape[-1])
     if canonical == "velocity":
         return last == ndim
-    if canonical == "R":
+    if canonical in {"R", "q"}:
         return last in {2, 3, 5, 6, ndim * ndim}
     return False
 
 
 def _coordinate_for(
-    dim: str, arrays: dict[str, np.ndarray], time: np.ndarray, grid: Grid
+    dim: str,
+    arrays: dict[str, np.ndarray],
+    time: np.ndarray,
+    grid: Grid,
+    data: np.ndarray,
 ) -> np.ndarray:
     if dim == "time":
         return time
@@ -190,7 +197,7 @@ def _coordinate_for(
     if dim in arrays:
         return np.asarray(arrays[dim])
     if dim in COMPONENT_NAMES:
-        return np.arange(0, dtype=int)
+        return np.arange(data.shape[-1], dtype=int)
     return np.arange(0, dtype=float)
 
 

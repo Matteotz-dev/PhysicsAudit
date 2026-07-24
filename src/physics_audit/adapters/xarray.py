@@ -35,29 +35,7 @@ class XarrayNetCDFAdapter:
         import xarray as xr
 
         ds = xr.open_dataset(path)
-        fields = {}
-        for canonical, source_name in config.fields.items():
-            resolved_name = _resolve_variable_name(str(source_name), canonical, set(ds.data_vars))
-            if resolved_name is not None:
-                var = ds[resolved_name]
-                fields[canonical] = Field(
-                    name=canonical,
-                    data=np.asarray(var.values),
-                    dimensions=tuple(str(dim) for dim in var.dims),
-                    coordinates={
-                        str(dim): np.asarray(ds.coords[dim].values)
-                        for dim in var.dims
-                        if dim in ds.coords
-                    },
-                    component_labels=_component_labels(var.dims, ds.coords),
-                    attributes=dict(var.attrs),
-                )
-
-        time = _extract_time_from_mapping(ds.coords, ds.sizes)
-        grid = _grid_from_mapping(ds.coords, ds.sizes, config.metadata)
-        metadata = dict(ds.attrs)
-        metadata.update({"source_format": "netcdf", "backend": "xarray"})
-        return Trajectory(time=time, grid=grid, fields=fields, metadata=metadata, source=path)
+        return _dataset_to_trajectory(ds, path, config, source_format="netcdf")
 
     def _load_scipy_netcdf3(self, path: Path, config: AuditConfig) -> Trajectory:
         with netcdf_file(path, "r", mmap=False) as ds:
@@ -96,6 +74,51 @@ class XarrayNetCDFAdapter:
         )
 
 
+class XarrayZarrAdapter:
+    """Load Zarr trajectories through Xarray when the optional Zarr stack is installed."""
+
+    def load(self, path: Path, config: AuditConfig) -> Trajectory:
+        try:
+            import xarray as xr
+        except ModuleNotFoundError as exc:
+            raise ModuleNotFoundError("Zarr loading requires xarray") from exc
+        try:
+            ds = xr.open_zarr(path)
+        except ModuleNotFoundError as exc:
+            raise ModuleNotFoundError(
+                "Zarr loading requires the optional zarr dependency. Install physics-audit[zarr]."
+            ) from exc
+        return _dataset_to_trajectory(ds, path, config, source_format="zarr")
+
+
+def _dataset_to_trajectory(
+    ds: Any, path: Path, config: AuditConfig, source_format: str
+) -> Trajectory:
+    fields = {}
+    for canonical, source_name in config.fields.items():
+        resolved_name = _resolve_variable_name(str(source_name), canonical, set(ds.data_vars))
+        if resolved_name is not None:
+            var = ds[resolved_name]
+            fields[canonical] = Field(
+                name=canonical,
+                data=np.asarray(var.values),
+                dimensions=tuple(str(dim) for dim in var.dims),
+                coordinates={
+                    str(dim): np.asarray(ds.coords[dim].values)
+                    for dim in var.dims
+                    if dim in ds.coords
+                },
+                component_labels=_component_labels(var.dims, ds.coords),
+                attributes=dict(var.attrs),
+            )
+
+    time = _extract_time_from_mapping(ds.coords, ds.sizes)
+    grid = _grid_from_mapping(ds.coords, ds.sizes, config.metadata)
+    metadata = dict(ds.attrs)
+    metadata.update({"source_format": source_format, "backend": "xarray"})
+    return Trajectory(time=time, grid=grid, fields=fields, metadata=metadata, source=path)
+
+
 def _component_labels(dims: tuple[str, ...], coords: Any) -> tuple[str, ...]:
     for dim in dims:
         if dim in COMPONENT_DIMS and dim in coords:
@@ -109,6 +132,7 @@ def _resolve_variable_name(configured: str, canonical: str, available: set[str])
         "velocity": ("u", "velocity"),
         "pressure": ("p", "pressure"),
         "R": ("R", "auxiliary_tensor"),
+        "q": ("q", "latent_tensor"),
     }
     candidates = (configured, canonical, *aliases.get(canonical, ()))
     for candidate in candidates:

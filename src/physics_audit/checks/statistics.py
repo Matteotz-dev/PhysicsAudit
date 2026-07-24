@@ -5,6 +5,8 @@ from __future__ import annotations
 import numpy as np
 
 from physics_audit.checks.base import result
+from physics_audit.diagnostics.statistics import distribution_moments, histogram_density
+from physics_audit.models import Trajectory
 from physics_audit.results import CheckResult
 
 
@@ -59,3 +61,52 @@ def stationarity(
         },
         evidence={"history": history_name},
     )
+
+
+def field_moments(
+    traj: Trajectory,
+    field_names: list[str],
+    bins: int = 64,
+) -> tuple[list[CheckResult], dict[str, np.ndarray]]:
+    """Compute finite-sample moments and histograms for configured fields.
+
+    The check reports only descriptive statistics. It does not impose universal PDF
+    pass/fail bounds, because admissible distributions are flow- and model-specific.
+    """
+
+    results: list[CheckResult] = []
+    histories: dict[str, np.ndarray] = {}
+    for field_name in field_names:
+        field = traj.get_field(field_name)
+        if field is None:
+            results.append(
+                result(
+                    f"statistics.moments.{field_name}",
+                    "Field moments",
+                    "skip",
+                    f"Field {field_name} is unavailable",
+                    evidence={"field": field_name},
+                )
+            )
+            continue
+        moments = distribution_moments(field.data)
+        centers, density = histogram_density(field.data, bins=bins)
+        if centers.size:
+            histories[f"{field_name}_histogram_bin"] = centers
+            histories[f"{field_name}_histogram_density"] = density
+        results.append(
+            result(
+                f"statistics.moments.{field_name}",
+                "Field moments",
+                "pass",
+                f"{field_name} finite-sample moments computed",
+                metrics=moments,
+                threshold={"bins": bins},
+                evidence={
+                    "field": field_name,
+                    "dimensions": field.dimensions,
+                    "shape": field.data.shape,
+                },
+            )
+        )
+    return results, histories
