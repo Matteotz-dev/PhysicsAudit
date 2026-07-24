@@ -13,13 +13,27 @@ checks:
     fields: [vorticity]
   finite_values:
     severity: fail
+  metadata:
+    required: [nu, dt]
   blowup:
     relative_growth_warn: 3.0
     relative_growth_fail: 10.0
   collapse:
     final_relative_warn: 0.1
     final_relative_fail: 0.02
+  stationarity:
+    window_count: 4
+    relative_mean_tolerance: 0.1
+    trend_tolerance: 0.2
+  spectral_pileup:
+    upper_k_fraction: 0.15
+    warn_ratio: 3.0
+    fail_ratio: 8.0
   trace_free:
+    field: R
+    warn_tolerance: 1.0e-10
+    fail_tolerance: 1.0e-7
+  tensor_symmetry:
     field: R
     warn_tolerance: 1.0e-10
     fail_tolerance: 1.0e-7

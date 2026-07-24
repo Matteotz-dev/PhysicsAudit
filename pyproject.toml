@@ -12,6 +12,8 @@ license = { file = "LICENSE" }
 authors = [{ name = "Grigoriev Lab" }]
 dependencies = [
   "click>=8.1",
+  "h5netcdf>=1.3",
+  "h5py>=3.10",
   "numpy>=1.26",
   "pyyaml>=6.0",
   "scipy>=1.11",
@@ -41,3 +43,4 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+pythonpath = ["src"]

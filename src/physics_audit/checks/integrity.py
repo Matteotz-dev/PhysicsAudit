@@ -39,7 +39,11 @@ def finite_values(traj: Trajectory) -> CheckResult:
                 "Finite values",
                 "fail",
                 f"Field {field.name} contains a nonfinite value",
-                evidence={"field": field.name, "first_location": loc, "dimensions": field.dimensions},
+                evidence={
+                    "field": field.name,
+                    "first_location": loc,
+                    "dimensions": field.dimensions,
+                },
                 remediation="Inspect the first failing time and upstream solver logs.",
             )
     return result("integrity.finite_values", "Finite values", "pass", "No NaN or infinite values")
@@ -48,9 +52,13 @@ def finite_values(traj: Trajectory) -> CheckResult:
 def time_coordinates(traj: Trajectory, expected_final_time: float | None = None) -> CheckResult:
     time = np.asarray(traj.time, dtype=float)
     if time.size == 0:
-        return result("integrity.time", "Time coordinates", "fail", "No time coordinates are available")
+        return result(
+            "integrity.time", "Time coordinates", "fail", "No time coordinates are available"
+        )
     if np.any(~np.isfinite(time)):
-        return result("integrity.time", "Time coordinates", "fail", "Time contains nonfinite values")
+        return result(
+            "integrity.time", "Time coordinates", "fail", "Time contains nonfinite values"
+        )
     if time.size > 1 and np.any(np.diff(time) <= 0):
         return result(
             "integrity.time",
@@ -107,4 +115,33 @@ def shape_consistency(traj: Trajectory) -> CheckResult:
         "pass",
         "Grid coordinate lengths match field axes",
         metrics={"spatial_dimensions": traj.grid.ndim},
+    )
+
+
+def metadata_required(traj: Trajectory, required: list[str]) -> CheckResult:
+    """Warn when configured provenance or physical metadata are absent."""
+
+    if not required:
+        return result(
+            "integrity.metadata",
+            "Metadata",
+            "skip",
+            "No required metadata keys are configured",
+        )
+    missing = [key for key in required if key not in traj.metadata]
+    if missing:
+        return result(
+            "integrity.metadata",
+            "Metadata",
+            "warn",
+            f"Missing metadata keys: {', '.join(missing)}",
+            evidence={"missing": missing, "available": sorted(traj.metadata)},
+            remediation="Preserve simulation config and provenance when writing trajectories.",
+        )
+    return result(
+        "integrity.metadata",
+        "Metadata",
+        "pass",
+        "Required metadata keys are present",
+        metrics={"metadata_key_count": len(required)},
     )

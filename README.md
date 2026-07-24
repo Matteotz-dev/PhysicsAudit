@@ -17,9 +17,14 @@ The current implementation reports:
 - vorticity-based kinetic energy and enstrophy;
 - velocity-based kinetic energy in any configured spatial dimension;
 - spectral incompressibility for 2D/3D velocity fields;
+- 2D/3D isotropic spectrum summaries and high-wavenumber pile-up checks;
 - magnitude blow-up;
 - unexpected collapse or die-down;
-- reduced 2D tensor trace checks for `R`;
+- transparent stationarity checks for forced-run presets;
+- metadata/provenance warnings;
+- reduced and explicit 2D/3D tensor trace and symmetry checks for `R`;
+- aligned scalar-history reference comparisons;
+- batch auditing for sweep directories;
 - structured JSON output.
 
 The package is laid out as a GitHub-ready Python project using `src/`,
@@ -34,6 +39,18 @@ The 3D preset is available as:
 
 ```bash
 physics-audit run data_000.nc --preset lab-3d-unforced
+```
+
+Reference comparison is available as:
+
+```bash
+physics-audit compare candidate.nc reference.nc --preset lab-2d-decaying
+```
+
+Batch screening is available as:
+
+```bash
+physics-audit batch "runs/**/*.nc" --preset lab-2d-forced --output batch_report/
 ```
 
 ## Reports
@@ -53,3 +70,11 @@ audit_report/
 ## Lab Data Contract
 
 See `docs/lab_data_contract.md` for the observed initial trajectory contract.
+
+## Current Calibration Status
+
+The built-in thresholds are conservative first-pass values. They are suitable
+for catching NaNs, obvious blow-up, obvious collapse, tensor-constraint
+violations, and high-k pile-up in small fixtures. Production thresholds should
+be recalibrated with labelled good, failed, died-down, and under-resolved lab
+runs before being treated as final scientific criteria.

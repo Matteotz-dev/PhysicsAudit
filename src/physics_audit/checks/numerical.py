@@ -9,7 +9,9 @@ from physics_audit.diagnostics.statistics import final_to_initial_ratio, normali
 from physics_audit.results import CheckResult
 
 
-def blowup(history_name: str, history: np.ndarray, warn_ratio: float, fail_ratio: float) -> CheckResult:
+def blowup(
+    history_name: str, history: np.ndarray, warn_ratio: float, fail_ratio: float
+) -> CheckResult:
     ratio = normalized_growth_ratio(np.asarray(history))
     if not np.isfinite(ratio):
         return result(
@@ -36,7 +38,9 @@ def blowup(history_name: str, history: np.ndarray, warn_ratio: float, fail_ratio
     )
 
 
-def collapse(history_name: str, history: np.ndarray, warn_ratio: float, fail_ratio: float) -> CheckResult:
+def collapse(
+    history_name: str, history: np.ndarray, warn_ratio: float, fail_ratio: float
+) -> CheckResult:
     ratio = final_to_initial_ratio(np.asarray(history))
     if not np.isfinite(ratio):
         return result(

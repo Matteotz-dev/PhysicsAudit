@@ -59,7 +59,8 @@ def energy_enstrophy(traj: Trajectory) -> tuple[CheckResult, dict[str, np.ndarra
                     "turbulence.energy_enstrophy",
                     "Energy and enstrophy",
                     "pass",
-                    f"Computed {traj.grid.ndim}D kinetic energy from velocity; enstrophy unavailable",
+                    f"Computed {traj.grid.ndim}D kinetic energy from velocity; "
+                    "enstrophy unavailable",
                     metrics={
                         "energy_initial": float(np.ravel(energy)[0]),
                         "energy_final": float(np.ravel(energy)[-1]),

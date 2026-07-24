@@ -13,5 +13,7 @@ def write_html(report: AuditReport, output_dir: Path) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     body = html.escape(markdown_report(report)).replace("\n", "<br>\n")
     path = output_dir / "report.html"
-    path.write_text(f"<!doctype html><meta charset='utf-8'><title>PhysicsAudit</title><body>{body}</body>")
+    path.write_text(
+        f"<!doctype html><meta charset='utf-8'><title>PhysicsAudit</title><body>{body}</body>"
+    )
     return path

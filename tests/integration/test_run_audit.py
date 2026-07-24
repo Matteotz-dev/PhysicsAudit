@@ -1,9 +1,11 @@
 from pathlib import Path
 
 import numpy as np
+from click.testing import CliRunner
 from scipy.io import netcdf_file
 
-from physics_audit.api import audit
+from physics_audit.api import audit, compare
+from physics_audit.cli import main
 
 
 def test_audit_distinguishes_good_blowup_collapse_and_nan(tmp_path: Path):
@@ -28,6 +30,7 @@ def test_audit_distinguishes_good_blowup_collapse_and_nan(tmp_path: Path):
     assert corrupted_report.status == "fail"
     assert "energy" in good_report.metrics
     assert "enstrophy" in good_report.metrics
+    assert "spectrum_power" in good_report.metrics
 
 
 def test_3d_velocity_preset_computes_energy_and_incompressibility(tmp_path: Path):
@@ -38,7 +41,35 @@ def test_3d_velocity_preset_computes_energy_and_incompressibility(tmp_path: Path
 
     assert report.status == "pass"
     assert "energy" in report.metrics
-    assert any(check.check_id == "physics.incompressibility" and check.status == "pass" for check in report.checks)
+    assert any(
+        check.check_id == "physics.incompressibility" and check.status == "pass"
+        for check in report.checks
+    )
+
+
+def test_compare_and_batch_commands_write_reports(tmp_path: Path):
+    candidate = tmp_path / "candidate.nc"
+    reference = tmp_path / "reference.nc"
+    _write_vorticity_fixture(candidate, amplitudes=[1.0, 0.9, 0.8])
+    _write_vorticity_fixture(reference, amplitudes=[1.0, 0.9, 0.8])
+
+    comparison = compare(candidate, reference)
+    assert comparison.status == "pass"
+    assert any(check.check_id == "reference.scalar_history" for check in comparison.checks)
+
+    runner = CliRunner()
+    result = runner.invoke(
+        main,
+        [
+            "batch",
+            str(tmp_path / "*.nc"),
+            "--output",
+            str(tmp_path / "batch_report"),
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert (tmp_path / "batch_report" / "summary.md").exists()
 
 
 def _write_vorticity_fixture(path: Path, amplitudes: list[float]) -> None:
@@ -47,6 +78,8 @@ def _write_vorticity_fixture(path: Path, amplitudes: list[float]) -> None:
     xx, yy = np.meshgrid(x, x, indexing="ij")
     base = np.sin(xx) * np.sin(yy)
     with netcdf_file(path, "w") as ds:
+        ds.nu = 1.0e-4
+        ds.dt = 1.0
         ds.createDimension("t", len(amplitudes))
         ds.createDimension("x", n)
         ds.createDimension("y", n)
@@ -67,6 +100,8 @@ def _write_velocity_3d_fixture(path: Path) -> None:
     del zz
     u = np.stack([np.sin(yy), np.sin(xx), np.zeros_like(xx)], axis=-1)
     with netcdf_file(path, "w") as ds:
+        ds.nu = 1.0e-4
+        ds.dt = 1.0
         ds.createDimension("x", n)
         ds.createDimension("y", n)
         ds.createDimension("z", n)

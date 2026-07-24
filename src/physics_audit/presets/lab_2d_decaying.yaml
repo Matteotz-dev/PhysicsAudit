@@ -15,13 +15,23 @@ checks:
     severity: fail
   time:
     expected_final_time: null
+  metadata:
+    required: [nu, dt]
   blowup:
     relative_growth_warn: 5.0
     relative_growth_fail: 20.0
   collapse:
     final_relative_warn: 0.2
     final_relative_fail: 0.05
+  spectral_pileup:
+    upper_k_fraction: 0.15
+    warn_ratio: 3.0
+    fail_ratio: 8.0
   trace_free:
+    field: R
+    warn_tolerance: 1.0e-10
+    fail_tolerance: 1.0e-7
+  tensor_symmetry:
     field: R
     warn_tolerance: 1.0e-10
     fail_tolerance: 1.0e-7

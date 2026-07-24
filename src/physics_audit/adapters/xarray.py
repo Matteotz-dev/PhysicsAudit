@@ -134,7 +134,7 @@ def _grid_from_mapping(coords: Any, sizes: dict[str, int], metadata: dict[str, A
     shape = tuple(int(sizes[dim]) for dim in spatial)
     coord_values = {}
     lengths = []
-    for dim, n in zip(spatial, shape, strict=True):
+    for dim, _n in zip(spatial, shape, strict=True):
         if dim in coords:
             values = np.asarray(getattr(coords[dim], "values", coords[dim]), dtype=float)
             coord_values[dim] = values
