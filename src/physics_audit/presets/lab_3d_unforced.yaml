@@ -1,0 +1,24 @@
+name: lab_3d_unforced
+adapter:
+  type: jax_cfd_xarray
+fields:
+  velocity: u
+  pressure: p
+metadata:
+  domain_length: 6.283185307179586
+  spatial_dimensions: 3
+  periodic: true
+checks:
+  required_fields:
+    fields: [velocity]
+  finite_values:
+    severity: fail
+  blowup:
+    relative_growth_warn: 5.0
+    relative_growth_fail: 20.0
+  collapse:
+    final_relative_warn: 0.2
+    final_relative_fail: 0.05
+  incompressibility:
+    rms_warn: 1.0e-8
+    rms_fail: 1.0e-6

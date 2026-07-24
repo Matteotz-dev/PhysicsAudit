@@ -1,0 +1,1 @@
+"""Stationarity/statistical checks placeholder."""

@@ -1,0 +1,21 @@
+name: generic_jax_cfd
+adapter:
+  type: jax_cfd_xarray
+fields:
+  vorticity: w
+  velocity: u
+  pressure: p
+metadata:
+  domain_length: 6.283185307179586
+  periodic: true
+checks:
+  required_fields:
+    fields: []
+  finite_values:
+    severity: fail
+  blowup:
+    relative_growth_warn: 10.0
+    relative_growth_fail: 100.0
+  collapse:
+    final_relative_warn: 0.05
+    final_relative_fail: 0.005

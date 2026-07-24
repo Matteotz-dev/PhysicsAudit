@@ -1,0 +1,25 @@
+name: lab_2d_forced
+adapter:
+  type: jax_cfd_xarray
+fields:
+  vorticity: w
+  R: R
+metadata:
+  domain_length: 6.283185307179586
+  spatial_dimensions: 2
+  periodic: true
+checks:
+  required_fields:
+    fields: [vorticity]
+  finite_values:
+    severity: fail
+  blowup:
+    relative_growth_warn: 3.0
+    relative_growth_fail: 10.0
+  collapse:
+    final_relative_warn: 0.1
+    final_relative_fail: 0.02
+  trace_free:
+    field: R
+    warn_tolerance: 1.0e-10
+    fail_tolerance: 1.0e-7

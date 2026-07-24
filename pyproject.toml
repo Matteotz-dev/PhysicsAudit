@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "physics-audit"
+version = "0.1.0"
+description = "Deterministic validation checks for numerical simulation trajectories."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "Grigoriev Lab" }]
+dependencies = [
+  "click>=8.1",
+  "numpy>=1.26",
+  "pyyaml>=6.0",
+  "scipy>=1.11",
+  "xarray>=2024.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.5",
+]
+
+[project.scripts]
+physics-audit = "physics_audit.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/physics_audit"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
