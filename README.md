@@ -25,6 +25,7 @@ The current implementation reports:
 - reduced and explicit 2D/3D tensor trace and symmetry checks for `R`;
 - aligned scalar-history reference comparisons;
 - batch auditing for sweep directories;
+- NetCDF/Xarray and labelled NumPy `.npz` inputs;
 - structured JSON output.
 
 The package is laid out as a GitHub-ready Python project using `src/`,
@@ -64,7 +65,36 @@ audit_report/
 ├── report.md
 ├── metrics.csv
 ├── figures/
+├── figures.json
 └── provenance.json
+```
+
+Metric history plots are written under `figures/` and linked from the Markdown
+and HTML reports.
+
+## NumPy Archives
+
+For synthetic tests or custom solver exports, use a labelled `.npz` archive:
+
+```python
+np.savez(
+    "trajectory.npz",
+    time=time,
+    x=x,
+    y=y,
+    w=vorticity,
+    attr_nu=np.array(1.0e-4),
+    attr_dt=np.array(1.0),
+)
+```
+
+Then use a YAML config with:
+
+```yaml
+adapter:
+  type: numpy
+fields:
+  vorticity: w
 ```
 
 ## Lab Data Contract

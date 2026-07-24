@@ -34,7 +34,14 @@ def markdown_report(report: AuditReport) -> str:
 def write_markdown(report: AuditReport, output_dir: Path) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / "report.md"
-    path.write_text(markdown_report(report))
+    text = markdown_report(report)
+    figures = _figure_paths(output_dir)
+    if figures:
+        lines = [text, "", "## Figures", ""]
+        for figure in figures:
+            lines.append(f"![{figure.stem}]({figure.as_posix()})")
+        text = "\n".join(lines) + "\n"
+    path.write_text(text)
     return path
 
 
@@ -58,3 +65,10 @@ def _check_markdown(check: CheckResult) -> list[str]:
     if check.remediation:
         lines.extend(["Remediation:", check.remediation, ""])
     return lines
+
+
+def _figure_paths(output_dir: Path) -> list[Path]:
+    figures_dir = output_dir / "figures"
+    if not figures_dir.exists():
+        return []
+    return [Path("figures") / path.name for path in sorted(figures_dir.glob("*.png"))]

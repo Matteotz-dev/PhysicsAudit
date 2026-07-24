@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from glob import glob
 from pathlib import Path
 from typing import Any
@@ -114,6 +115,7 @@ def batch(pattern: str, preset: str, config_path: Path | None, output: Path, fai
         write_html(report, run_output)
     table = _batch_table(reports)
     (output / "summary.md").write_text(table)
+    (output / "summary.json").write_text(json.dumps(_batch_json(reports), indent=2, sort_keys=True))
     click.echo(table)
     worst = max(
         (report.status for report in reports),
@@ -134,6 +136,29 @@ def _batch_table(reports: list[Any]) -> str:
     if not reports:
         lines.append("(no matches)          SKIP    Pattern matched no datasets")
     return "\n".join(lines) + "\n"
+
+
+def _batch_json(reports: list[Any]) -> dict[str, Any]:
+    return {
+        "runs": [
+            {
+                "run_name": report.run_name,
+                "source": report.source,
+                "preset": report.preset,
+                "status": report.status,
+                "notes": [
+                    check.summary
+                    for check in report.checks
+                    if check.status in {"warn", "fail", "error"}
+                ],
+            }
+            for report in reports
+        ],
+        "counts": {
+            status: sum(1 for report in reports if report.status == status)
+            for status in ("pass", "warn", "fail", "skip", "error")
+        },
+    }
 
 
 if __name__ == "__main__":

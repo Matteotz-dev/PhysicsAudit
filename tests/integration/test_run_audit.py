@@ -70,6 +70,84 @@ def test_compare_and_batch_commands_write_reports(tmp_path: Path):
 
     assert result.exit_code == 0
     assert (tmp_path / "batch_report" / "summary.md").exists()
+    assert (tmp_path / "batch_report" / "summary.json").exists()
+
+
+def test_run_command_writes_json_markdown_html_metrics_and_figures(tmp_path: Path):
+    dataset = tmp_path / "good.nc"
+    output = tmp_path / "audit_report"
+    _write_vorticity_fixture(dataset, amplitudes=[1.0, 0.9, 0.8])
+
+    runner = CliRunner()
+    result = runner.invoke(
+        main,
+        [
+            "run",
+            str(dataset),
+            "--output",
+            str(output),
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert (output / "summary.json").exists()
+    assert (output / "report.md").exists()
+    assert (output / "report.html").exists()
+    assert (output / "metrics.csv").exists()
+    assert (output / "provenance.json").exists()
+    assert (output / "figures" / "energy.png").exists()
+
+
+def test_numpy_npz_adapter_audits_2d_vorticity(tmp_path: Path):
+    dataset = tmp_path / "good.npz"
+    config = tmp_path / "npz.yaml"
+    n = 16
+    x = np.arange(n, dtype=np.float64) * 2.0 * np.pi / n
+    xx, yy = np.meshgrid(x, x, indexing="ij")
+    base = np.sin(xx) * np.sin(yy)
+    np.savez(
+        dataset,
+        time=np.arange(3, dtype=np.float64),
+        x=x,
+        y=x,
+        w=np.stack([amp * base for amp in [1.0, 0.9, 0.8]]),
+        attr_nu=np.array(1.0e-4),
+        attr_dt=np.array(1.0),
+    )
+    config.write_text(
+        """
+name: npz_2d_decaying
+adapter:
+  type: numpy
+fields:
+  vorticity: w
+metadata:
+  domain_length: 6.283185307179586
+  spatial_dimensions: 2
+  periodic: true
+checks:
+  required_fields:
+    fields: [vorticity]
+  metadata:
+    required: [nu, dt]
+  blowup:
+    relative_growth_warn: 5.0
+    relative_growth_fail: 20.0
+  collapse:
+    final_relative_warn: 0.2
+    final_relative_fail: 0.05
+  spectral_pileup:
+    upper_k_fraction: 0.15
+    warn_ratio: 3.0
+    fail_ratio: 8.0
+"""
+    )
+
+    report = audit(dataset, preset=config)
+
+    assert report.status == "pass"
+    assert report.provenance["metadata"]["source_format"] == "npz"
+    assert "energy" in report.metrics
 
 
 def _write_vorticity_fixture(path: Path, amplitudes: list[float]) -> None:

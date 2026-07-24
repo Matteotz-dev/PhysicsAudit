@@ -14,7 +14,8 @@ the initial PhysicsAudit implementation.
 ## Accepted Initial Formats
 
 The first adapter accepts NetCDF datasets readable by Xarray, with a SciPy
-NetCDF3 fallback for small fixtures.
+NetCDF3 fallback for small fixtures. A secondary NumPy adapter accepts labelled
+`.npz` archives for synthetic fixtures and non-NetCDF exports.
 
 Observed 2D fields:
 
@@ -28,7 +29,10 @@ Observed 3D fields:
 - `u(x, y, z, i)`: real-space velocity components with `i = ["u", "v", "w"]`.
 - `p(x, y, z)`: pressure.
 
-The first implementation only audits the 2D vorticity format.
+The current implementation audits 2D vorticity trajectories and 2D/3D velocity
+trajectories. The 3D path currently covers integrity, kinetic energy,
+spectral incompressibility, isotropic kinetic-energy spectra, high-wavenumber
+pile-up, blow-up/collapse, and explicit or reduced tensor trace/symmetry hooks.
 
 ## Coordinates and Dimensions
 
@@ -38,6 +42,10 @@ Preferred coordinate names:
 - Space: `x`, `y`, optionally `z`.
 - Vector component: `i`.
 - Reduced tensor component: `a`.
+
+For `.npz` archives, arrays should use the same names. Metadata may be stored
+as scalar arrays prefixed with `attr_`, for example `attr_nu`, or as a JSON
+string scalar named `metadata_json`.
 
 The 2D JAX-CFD spectral scripts use a periodic square domain
 `[0, 2*pi) x [0, 2*pi)`. Coordinates are generated as
